@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>内部信审线上下款中心</title>
+    <style>
+        body { font-family: 'PingFang SC', sans-serif; background: #f4f5f7; margin: 0; padding-bottom: 50px; }
+        .hidden { display: none !important; }
+
+        /* 邀请码页面 */
+        #invite-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 1000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .logo-box { display: flex; align-items: center; margin-bottom: 20px; color: #1677ff; }
+        .logo-box svg { width: 36px; height: 36px; margin-right: 10px; fill: #ff9900; }
+        #invite-page h2 { color: #333; margin: 0 0 10px; font-size: 22px; font-weight: bold; }
+        #invite-page p { color: #999; font-size: 14px; margin-bottom: 30px; }
+        .invite-input { padding: 15px; width: 70%; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; text-align: center; outline: none; }
+        .invite-input:focus { border-color: #1677ff; }
+        .invite-btn { margin-top: 25px; width: 78%; background: #1677ff; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        /* 主表单页面 */
+        .header { background: linear-gradient(135deg, #1677ff, #005bb5); color: white; padding: 30px 20px; text-align: center; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+        .header-title { display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        .header-title svg { width: 24px; height: 24px; fill: #ffd700; margin-right: 8px; }
+        .header p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+        
+        .card { background: white; margin: -20px 20px 20px; padding: 25px 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .card-title { font-size: 16px; font-weight: bold; color: #333; margin-bottom: 15px; border-left: 4px solid #1677ff; padding-left: 10px; }
+        
+        .form-group { margin-bottom: 15px; }
+        .form-control { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; box-sizing: border-box; outline: none; background: #fff; }
+        .form-control:focus { border-color: #1677ff; }
+        
+        .btn { display: block; width: 100%; background: #1677ff; color: white; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; margin-top: 25px; cursor: pointer; }
+        .safe-tips { text-align: center; color: #999; font-size: 12px; margin-top: 20px; }
+
+        /* 倒计时加载页 */
+        #loading-page { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 900; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .spinner { border: 4px solid #f3f3f3; border-top: 4px solid #1677ff; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 20px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #countdown-num { font-size: 36px; font-weight: bold; color: #1677ff; margin-bottom: 10px; }
+        #loading-text { color: #333; font-size: 16px; font-weight: bold; margin-bottom: 10px; text-align: center; padding: 0 20px; }
+        #loading-sub { color: #999; font-size: 13px; }
+
+        /* 额度展示页面 */
+        #amount-page { text-align: center; padding-top: 40px; }
+        .amount-box { background: #fff; margin: 20px; padding: 40px 20px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        .amount-title { color: #666; font-size: 16px; margin-bottom: 10px; }
+        .amount-number { color: #ff5000; font-size: 42px; font-weight: bold; margin-bottom: 15px; }
+        .plan-box { background: #f8f9fb; padding: 15px; border-radius: 8px; margin-bottom: 25px; text-align: left; font-size: 14px; color: #555; }
+        .plan-box div { margin-bottom: 8px; }
+        .withdraw-btn { background: linear-gradient(90deg, #ff8c00, #ff5000); color: #fff; border: none; padding: 15px; width: 90%; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(255,80,0,0.3); }
+
+        /* 合同弹窗与签名板 */
+        #contract-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 950; display: flex; justify-content: center; align-items: flex-end; }
+        .contract-content { background: #fff; width: 100%; height: 90vh; border-top-left-radius: 20px; border-top-right-radius: 20px; display: flex; flex-direction: column; }
+        .contract-header { padding: 18px; text-align: center; font-size: 18px; font-weight: bold; border-bottom: 1px solid #eee; position: relative; }
+        .close-btn { position: absolute; right: 15px; top: 15px; color: #999; font-size: 24px; cursor: pointer; }
+        .contract-text { flex: 1; padding: 20px; overflow-y: auto; font-size: 14px; color: #333; line-height: 1.8; text-align: justify; }
+        .contract-text h4 { text-align: center; margin-top: 0; font-size: 18px; color: #000; }
+        .c-info { background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-weight: bold; }
+        
+        .sign-area { margin-top: 25px; border-top: 1px dashed #ccc; padding-top: 15px; }
+        .sign-area p { font-size: 14px; color: #333; margin-bottom: 10px; font-weight: bold; }
+        #signatureCanvas { width: 100%; height: 120px; background: #f0f2f5; border-radius: 8px; border: 1px solid #ddd; touch-action: none; }
+        .clear-btn { background: #fff; border: 1px solid #999; color: #666; padding: 5px 15px; border-radius: 4px; font-size: 12px; margin-top: 10px; cursor: pointer; float: right; }
+        
+        .contract-footer { padding: 15px 20px; border-top: 1px solid #eee; background: #fff; clear: both; }
+        .agree-btn { width: 100%; background: #1677ff; color: #fff; border: none; padding: 15px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+        /* 最终拦截弹窗 */
+        #final-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 999; display: flex; justify-content: center; align-items: center; }
+        .final-content { background: white; width: 85%; max-width: 400px; padding: 25px 20px; border-radius: 12px; text-align: center; }
+        .final-content h3 { margin-top: 0; color: #333; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .final-content p { color: #666; font-size: 14px; line-height: 1.6; text-align: left; margin-top: 15px; }
+        .final-btn { display: block; width: 100%; background: #ff5000; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 16px; margin-top: 20px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="invite-page">
+        <div class="logo-box">
+            <svg viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2zm0 3.8l6.2 14.2H5.8L12 5.8z"/></svg>
+            <h2>内部信审线上下款中心</h2>
+        </div>
+        <p>请输入客户经理专属工号</p>
+        <input type="text" id="inviteCode" class="invite-input" placeholder="">
+        <button class="invite-btn" onclick="checkInvite()">安全验证并进入</button>
+    </div>
+
+    <div id="main-content" class="hidden">
+        <div class="header">
+            <div class="header-title">
+                <svg viewBox="0 0 24 24"><path d="M12 2L2 22h20L12 2zm0 3.8l6.2 14.2H5.8L12 5.8z"/></svg>
+                内部信审线上下款中心
+            </div>
+            <p>综合年化利率(单利) 6.0%起</p>
+        </div>
+        <div class="card">
+            <div class="card-title">基本信息登记</div>
+            <div class="form-group"><input type="text" id="userName" class="form-control" placeholder="真实姓名"></div>
+            <div class="form-group"><input type="tel" id="userPhone" class="form-control" placeholder="手机号码" maxlength="11"></div>
+            <div class="form-group"><input type="text" id="userCity" class="form-control" placeholder="常住省市区 (如: 广东省深圳市南山区)"></div>
+            <div class="form-group"><input type="number" id="userAge" class="form-control" placeholder="年龄"></div>
+            <div class="form-group">
+                <select id="userGender" class="form-control">
+                    <option value="">性别</option><option>男</option><option>女</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <select id="userMarital" class="form-control">
+                    <option value="">婚姻状况</option><option>未婚</option><option>已婚</option><option>离异</option>
+                </select>
+            </div>
+
+            <div class="card-title" style="margin-top: 25px;">资产与资质信息</div>
+            <div class="form-group">
+                <select id="userSocial" class="form-control">
+                    <option value="">有无本地社保/公积金</option><option>有连续缴纳</option><option>无社保/断缴中</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <select id="userHouse" class="form-control">
+                    <option value="">当前居住状况</option><option>自有商品房</option><option>租房</option><option>与父母同住</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <select id="userIncome" class="form-control">
+                    <option value="">主要收入来源</option><option>打卡工资</option><option>做生意/个体</option><option>自由职业</option>
+                </select>
+            </div>
+            <div class="form-group"><input type="number" class="form-control" placeholder="月均收入预估 (元)"></div>
+            <div class="form-group">
+                <select class="form-control">
+                    <option value="">当前有无负债</option><option>无负债</option><option>有少许负债</option><option>负债较多</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <select class="form-control">
+                    <option value="">有无历史逾期</option><option>无逾期记录</option><option>有过逾期</option>
+                </select>
+            </div>
+            
+            <div class="card-title" style="margin-top: 25px;">申请方案</div>
+            <div class="form-group"><input type="number" id="reqAmount" class="form-control" placeholder="期望申请额度 (元)"></div>
+            <div class="form-group">
+                <select id="reqTerms" class="form-control">
+                    <option value="">期望还款期数</option>
+                    <option value="12">12期 (1年)</option>
+                    <option value="24">24期 (2年)</option>
+                    <option value="36">36期 (3年)</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="submitForm()">立即提交审批</button>
+        </div>
+    </div>
+
+    <div id="loading-page" class="hidden">
+        <div class="spinner"></div>
+        <div id="countdown-num">10</div>
+        <div id="loading-text">系统正在进行银行底层数据比对...</div>
+        <div id="loading-sub">请勿关闭或切换当前页面</div>
+    </div>
+
+    <div id="amount-page" class="hidden">
+        <div class="header" style="padding: 20px; border-radius: 0;">
+            <div class="header-title" style="font-size: 20px;">审批已通过</div>
+        </div>
+        <div class="amount-box">
+            <div class="amount-title">您的最终批复额度为 (元)</div>
+            <div class="amount-number" id="final-amount-show">￥0.00</div>
+            
+            <div class="plan-box">
+                <div><b>审批期数：</b><span id="show-terms">36</span>期</div>
+                <div><b>还款方式：</b>等额本息 (年化6.0%)</div>
+                <div style="color:#ff5000; font-size:16px; margin-top:10px;"><b>预估月供：￥<span id="show-pmt">0.00</span></b> /月</div>
+            </div>
+
+            <button class="withdraw-btn" onclick="showContract()">点击查阅合同并提现</button>
+        </div>
+    </div>
+
+    <div id="contract-modal" class="hidden">
+        <div class="contract-content">
+            <div class="contract-header">
+                个人消费借款合同
+                <div class="close-btn" onclick="closeContract()">×</div>
+            </div>
+            <div class="contract-text">
+                <h4>内部信审线上下款中心借款协议</h4>
+                <div class="c-info">
+                    借款人：<span id="c-name"></span><br>
+                    联系电话：<span id="c-phone"></span><br>
+                    借款本金：人民币 <span id="c-amount"></span> 元<br>
+                    借款期限：<span id="c-terms"></span> 个月<br>
+                    还款方式：等额本息 (每月还款 <span id="c-pmt"></span> 元)
+                </div>
+                <p><b>第一条 借款用途</b><br>1.1 本合同项下借款仅限于借款人日常消费使用，严禁用于购房、投资股市及其他国家法律法规明令禁止的用途。</p>
+                <p><b>第二条 放款及还款</b><br>2.1 借款人点击“签署并提现”后，出借方将在复核通过后将资金划转至借款人绑定的本人银行账户。<br>2.2 借款人授权出借方或其合作机构，在每月还款日从借款人账户扣划应还金额。</p>
+                <p><b>第三条 征信授权</b><br>3.1 借款人在此不可撤销地授权出借方在贷前审批及贷后管理期间，查询其个人征信报告。</p>
+                
+                <div class="sign-area">
+                    <p>✍️ 请在下方灰色区域手写签名确认：</p>
+                    <canvas id="signatureCanvas"></canvas>
+                    <button class="clear-btn" onclick="clearSign()">重签</button>
+                </div>
+            </div>
+            <div class="contract-footer">
+                <button class="agree-btn" onclick="agreeAndWithdraw()">我已阅读并同意签署，提现到卡</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="final-modal" class="hidden">
+        <div class="final-content">
+            <h3 style="color:#e53935;">❌ 放款失败</h3>
+            <p>合同已签署成功，借款订单已生成。为确保您有还款能力，系统检测到您的收入流水需进一步补充确认。为保障资金安全，已暂停自动放款，当前进入<b>人工专属复核节点</b>。</p>
+            <p style="color:#ff5000; font-weight:bold; font-size:15px;">请立即联系您的专属客户经理为您补充收入流水证明办理放款，否则可能导致本次授信失效。</p>
+            <button class="final-btn" onclick="alert('即将跳转到客户经理微信...')">立即联系专属客户经理</button>
+        </div>
+    </div>
+
+    <script>
+        let globalAmount = 0;
+        let globalPmt = 0;
+        let globalTerms = 0;
+
+        // 1. 验证工号
+        function checkInvite() {
+            var code = document.getElementById('inviteCode').value;
+            if (code === 'lw0016') {
+                document.getElementById('invite-page').classList.add('hidden');
+                document.getElementById('main-content').classList.remove('hidden');
+            } else {
+                alert('系统提示：没有此申请人的贷款申请或工号错误！');
+            }
+        }
+
+        // 通用的倒计时函数
+        function runLoading(texts, callback) {
+            document.getElementById('loading-page').classList.remove('hidden');
+            var textElem = document.getElementById('loading-text');
+            var numElem = document.getElementById('countdown-num');
+            var time = 10;
+            
+            textElem.innerText = texts[0];
+            numElem.innerText = time + 's';
+            
+            var timer = setInterval(function() {
+                time--;
+                numElem.innerText = time + 's';
+                
+                if(time === 7) textElem.innerText = texts[1];
+                if(time === 4) textElem.innerText = texts[2];
+                if(time === 1) textElem.innerText = texts[3];
+                
+                if(time <= 0) {
+                    clearInterval(timer);
+                    document.getElementById('loading-page').classList.add('hidden');
+                    callback();
+                }
+            }, 1000);
+        }
+
+        // 2. 提交资料表单
+        function submitForm() {
+            var name = document.getElementById('userName').value;
+            var phone = document.getElementById('userPhone').value;
+            var reqAmt = document.getElementById('reqAmount').value;
+            var terms = document.getElementById('reqTerms').value;
+            
+            if(!name || name.length < 2 || !phone || phone.length !== 11 || !reqAmt || !terms) {
+                alert('系统提示：没有此申请人的贷款申请或关键信息格式不正确！');
+                return;
+            }
+            
+            var bumps = [10000, 11500, 12800, 13500, 14200, 15000, 16600, 17500, 18800, 19900];
+            var randomBump = bumps[Math.floor(Math.random() * bumps.length)];
+            globalAmount = parseInt(reqAmt) + randomBump;
+            globalTerms = parseInt(terms);
+
+            var monthlyRate = 0.06 / 12;
+            globalPmt = (globalAmount * monthlyRate * Math.pow(1 + monthlyRate, globalTerms)) / (Math.pow(1 + monthlyRate, globalTerms) - 1);
+            
+            document.getElementById('show-terms').innerText = globalTerms;
+            document.getElementById('show-pmt').innerText = globalPmt.toFixed(2);
+            document.getElementById('final-amount-show').innerText = '￥' + globalAmount.toLocaleString() + '.00';
+
+            document.getElementById('c-name').innerText = name;
+            document.getElementById('c-phone').innerText = phone;
+            document.getElementById('c-amount').innerText = globalAmount.toLocaleString();
+            document.getElementById('c-terms').innerText = globalTerms;
+            document.getElementById('c-pmt').innerText = globalPmt.toFixed(2);
+
+            document.getElementById('main-content').classList.add('hidden');
+            
+            // 第一次加载：底层数据比对
+            runLoading([
+                "系统正在进行银行底层数据比对...",
+                "正在调取全国人行征信接口...",
+                "正在综合评估您的还款能力...",
+                "即将生成最终授信额度..."
+            ], function() {
+                document.getElementById('amount-page').classList.remove('hidden');
+            });
+        }
+
+        // --- 画板逻辑开始 ---
+        var canvas = document.getElementById('signatureCanvas');
+        var ctx = null;
+        var isDrawing = false;
+        var hasSigned = false;
+
+        function initCanvas() {
+            // 修正画布分辨率
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            ctx = canvas.getContext('2d');
+            ctx.lineWidth = 3;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#000";
+        }
+
+        function getPos(e) {
+            var rect = canvas.getBoundingClientRect();
+            var clientX = e.clientX;
+            var clientY = e.clientY;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            }
+            return { x: clientX - rect.left, y: clientY - rect.top };
+        }
+
+        canvas.addEventListener('mousedown', function(e) { isDrawing = true; hasSigned = true; ctx.beginPath(); var pos = getPos(e); ctx.moveTo(pos.x, pos.y); });
+        canvas.addEventListener('mousemove', function(e) { if(isDrawing){ var pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }});
+        canvas.addEventListener('mouseup', function() { isDrawing = false; });
+        
+        canvas.addEventListener('touchstart', function(e) { e.preventDefault(); isDrawing = true; hasSigned = true; ctx.beginPath(); var pos = getPos(e); ctx.moveTo(pos.x, pos.y); }, {passive: false});
+        canvas.addEventListener('touchmove', function(e) { e.preventDefault(); if(isDrawing){ var pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); }}, {passive: false});
+        canvas.addEventListener('touchend', function(e) { e.preventDefault(); isDrawing = false; }, {passive: false});
+
+        function clearSign() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasSigned = false;
+        }
+        // --- 画板逻辑结束 ---
+
+        function showContract() {
+            document.getElementById('contract-modal').classList.remove('hidden');
+            // 等弹窗显示后初始化画板尺寸
+            setTimeout(initCanvas, 100); 
+        }
+
+        function closeContract() {
+            document.getElementById('contract-modal').classList.add('hidden');
+        }
+
+        // 提现点击，触发二次加载
+        function agreeAndWithdraw() {
+            if(!hasSigned) {
+                alert('系统提示：请先在灰色区域手写签名确认！');
+                return;
+            }
+            
+            document.getElementById('contract-modal').classList.add('hidden');
+            document.getElementById('amount-page').classList.add('hidden');
+            
+            // 第二次加载：匹配资方
+            runLoading([
+                "系统正在为您匹配最优放款资方...",
+                "资方匹配成功，正在建立代付通道...",
+                "正在向放款机构下发清算指令...",
+                "等待银行系统最终放款响应..."
+            ], function() {
+                document.getElementById('final-modal').classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>
